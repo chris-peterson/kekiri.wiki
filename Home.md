@@ -103,5 +103,6 @@ sealed class PokerPlayer
 ```
 
 ####Migrating SpecFlow Tests
-There is a Chocolatey tools package:
+There is a Chocolatey tools package that can be used to convert from .feature to a C# test.
+
 `C:\> cinst Kekiri.Tools`
