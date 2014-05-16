@@ -101,3 +101,7 @@ sealed class PokerPlayer
     public int Id { get; private set; }
 }
 ```
+
+####Migrating SpecFlow Tests
+There is a Chocolatey tools package:
+`C:\> cinst Kekiri.Tools`
