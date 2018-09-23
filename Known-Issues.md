@@ -1,1 +1,0 @@
-[ReSharper Example Workaround (fixed in R# 9!)](ReSharper_Example_Workaround)

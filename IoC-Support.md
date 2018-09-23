@@ -1,10 +1,13 @@
-### IoC Tests
-Requires an additional package:
+# Overview
+
+IoC tests require an additional package:
 
 `PM> Install-Package Kekiri.IoC.Autofac`
 
-#### Example
+## Example
+
 Consider this collection of classes:
+
 ```c#
         class Orchestrator {
             public Validator Validator { get; private set; }
@@ -76,40 +79,47 @@ Consider this collection of classes:
             }
         }
 ```
-Here's our test fixture:
-```c#
-    [Scenario]
-    class Using_fakes_with_autofac : AutofacTest
-    {
-        private Orchestrator _orchestrator;
 
-        [Given]
-        public void Given() {
+And this test fixture:
+
+```c#
+    public class Orchestrator_scenarios : ExampleScenarios
+    {
+        Orchestrator _orchestrator;
+
+        [Scenario]
+        public void Using_fakes_with_autofac()
+        {
+            Given(explicitly_registered_fake_data_access);
+            When(resolving_an_instance);
+            Then(It_uses_reals_for_everything)
+                .But(data_access_object_is_fake)
+                .And(it_computes_the_right_result);
+        }
+
+        void explicitly_registered_fake_data_access() {
             Container.Register(new FakeDataComponent());
         }
 
-        [When]
-        public void When_resolving_an_instance() {
+        void resolving_an_instance() {
             _orchestrator = Container.Resolve<Orchestrator>();
         }
 
-        [Then]
-        public void It_uses_reals_for_everything() {
-            _orchestrator.Validator.Should().BeOfType<Validator>();
-            _orchestrator.Executor.Should().BeOfType<Executor>();
-            _orchestrator.Executor.WordCounter.Should().BeOfType<WordCounter>();
+        void It_uses_reals_for_everything() {
+            Assert.IsType<Validator>(_orchestrator.Validator);
+            Assert.IsType<Executor>(_orchestrator.Executor);
+            Assert.IsType<WordCounter>(_orchestrator.Executor.WordCounter);
         }
 
-        [Then]
-        public void But_explicitly_faked_objects() {
-            _orchestrator.DataComponent.Should().BeOfType<FakeDataComponent>();
+        void data_access_object_is_fake() {
+            Assert.IsType<FakeDataComponent>(_orchestrator.DataComponent);
         }
 
-        [Then]
-        public void And_it_computes_the_right_result() {
-            _orchestrator.Process().Should().Be(7);
+        void it_computes_the_right_result() {
+            Assert.Equal(7, _orchestrator.Process());
         }
     }
 ```
 
-When calling **Resolve**, a full object graph is created for **_orchestrator**.  Unless explicitly injected into the IoC container (**Container**), real objects are used!
+When calling `Container.Resolve` a full object graph is created for `_orchestrator`.  Unless explicitly registered into the IoC `Container`, real objects are used!
+This approach maximizes the code under test, i.e. only the outermost seams are mocked/faked.

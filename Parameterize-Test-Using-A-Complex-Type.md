@@ -1,101 +1,103 @@
-#### Using Complex Types
-Here's a more complicated example that uses an approach to data driven tests with complex types. NOTE: Kekiri's `ExampleAttribute` doesn't support the same kind of string substiution with complex types as it does with the primitive types like the example above.
+# Overview
+
+Since C# attribute parameters must be compile-time constants, here's an example that supports data driven tests with complex types.
 
 ```c#
-[Example(ShowdownScenarios.between_two_players_with_different_highcards)]
-[Example(ShowdownScenarios.between_two_players_with_straight_and_flush)]
-public class When_determining_the_outcome_of_a_showdown
-{
-    private readonly PokerShowdown Scenario;
-    private int ActualWinner;
-
-    public When_determining_the_outcome_of_a_showdown(ShowdownScenarios showdown)
+    public class Advanced_parameterization_example : Scenarios
     {
-        Scenario = ShowdownScenarioFactory.Create[showdown].Invoke();
+        PokerShowdown _scenario;
+        int _actualWinner;
+
+        [ScenarioOutline]
+        [Example(ShowdownScenarios.between_two_players_with_different_highcards)]
+        [Example(ShowdownScenarios.between_two_players_with_straight_and_flush)]
+        public void Poker_showdown(ShowdownScenarios showdown)
+        {
+            Given(() => _scenario = ShowdownScenarioFactory.Create[showdown].Invoke());
+            When(Showing_down);
+            Then(Then_the_correct_player_wins);
+        }
+
+        void Showing_down()
+        {
+            _actualWinner = _scenario.Game.Showdown(_scenario.Players);
+        }
+
+        void Then_the_correct_player_wins()
+        {
+            Assert.Equal(_scenario.Winner, _actualWinner);
+        }
     }
 
-    [When]
-    public void When()
+    public enum ShowdownScenarios
     {
-        ActualWinner = Scenario.Game.Showdown(Scenario.Players);
+        between_two_players_with_different_highcards,
+        between_two_players_with_straight_and_flush
     }
 
-    [Then]
-    public void Then_the_correct_player_wins()
+    static class ShowdownScenarioFactory
     {
-        Assert.AreEqual(Scenario.Winner, ActualWinner);
-    }
-}
+        public static readonly IDictionary<ShowdownScenarios, Func<PokerShowdown>> Create = new Dictionary<ShowdownScenarios, Func<PokerShowdown>>
+        {
+            {ShowdownScenarios.between_two_players_with_different_highcards, () => new BetweenTwoPlayersWithDifferentHighCards()},
+            {ShowdownScenarios.between_two_players_with_straight_and_flush, () => new BetweenTwoPlayersWithStraightAndFlush()}
+        };
 
-public enum ShowdownScenarios
-{
-    between_two_players_with_different_highcards,
-    between_two_players_with_straight_and_flush
-}
-
-static class ShowdownScenarioFactory
-{
-    public static readonly IDictionary<ShowdownScenarios, Func<PokerShowdown>> Create = new Dictionary<ShowdownScenarios, Func<PokerShowdown>>
-    {
-        {ShowdownScenarios.between_two_players_with_different_highcards, () => new BetweenTwoPlayersWithDifferentHighCards()},
-        {ShowdownScenarios.between_two_players_with_straight_and_flush, () => new BetweenTwoPlayersWithStraightAndFlush()}
-    };
-
-}
-
-sealed class BetweenTwoPlayersWithStraightAndFlush : PokerShowdown
-{
-    PokerGame PokerShowdown.Game
-    {
-        get { throw new NotImplementedException(); }
     }
 
-    IEnumerable<PokerPlayer> PokerShowdown.Players
+    sealed class BetweenTwoPlayersWithStraightAndFlush : PokerShowdown
     {
-        get { throw new NotImplementedException(); }
+        PokerGame PokerShowdown.Game
+        {
+            get { throw new NotImplementedException(); }
+        }
+
+        IEnumerable<PokerPlayer> PokerShowdown.Players
+        {
+            get { throw new NotImplementedException(); }
+        }
+
+        int PokerShowdown.Winner
+        {
+            get { throw new NotImplementedException(); }
+        }
     }
 
-    int PokerShowdown.Winner
+    sealed class BetweenTwoPlayersWithDifferentHighCards : PokerShowdown
     {
-        get { throw new NotImplementedException(); }
-    }
-}
+        PokerGame PokerShowdown.Game
+        {
+            get { throw new NotImplementedException(); }
+        }
 
-sealed class BetweenTwoPlayersWithDifferentHighCards : PokerShowdown
-{
-    PokerGame PokerShowdown.Game
+        IEnumerable<PokerPlayer> PokerShowdown.Players
+        {
+            get { throw new NotImplementedException(); }
+        }
+
+        int PokerShowdown.Winner
+        {
+            get { throw new NotImplementedException(); }
+        }
+    }
+
+    interface PokerShowdown
     {
-        get { throw new NotImplementedException(); }
+        PokerGame Game { get; }
+        IEnumerable<PokerPlayer> Players { get; }
+        int Winner { get; }
     }
 
-    IEnumerable<PokerPlayer> PokerShowdown.Players
+    sealed class PokerGame
     {
-        get { throw new NotImplementedException(); }
+        public int Showdown(IEnumerable<PokerPlayer> players)
+        {
+            throw new NotImplementedException();
+        }
     }
 
-    int PokerShowdown.Winner
+    sealed class PokerPlayer
     {
-        get { throw new NotImplementedException(); }
+        public int Id { get; private set; }
     }
-}
-
-interface PokerShowdown
-{
-    PokerGame Game { get; }
-    IEnumerable<PokerPlayer> Players { get; }
-    int Winner { get; }
-}
-
-sealed class PokerGame
-{
-    public int Showdown(IEnumerable<PokerPlayer> players)
-    {
-        throw new NotImplementedException();
-    }
-}
-
-sealed class PokerPlayer
-{
-    public int Id { get; private set; }
-}
 ```
